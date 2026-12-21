@@ -1,16 +1,46 @@
 # ietf-rfc-5802
 
-Use this package to run SCRAM, the Salted Challenge Response Authentication Mechanism of RFC 5802, as a client or as a server. Pick a mechanism, such as `IETF.RFC.`5802`.Mechanism.sha1` (SCRAM-SHA-1) or SCRAM-SHA-256 from ietf-rfc-7677. Read and write the four messages with `IETF.RFC.`5802`.Message.Client.First`, `Message.Server.First`, `Message.Client.Final` and `Message.Server.Final`.
+SCRAM, RFC 5802
 
-A client derives its keys with `keys(password:salt:iterations:)`, makes its final message with `final(after:_:keys:)`, and checks the server's signature with `verify(_:for:keys:)`. A server stores a `IETF.RFC.`5802`.Credential` from `credential(password:salt:iterations:)`, checks the client's proof with `verify(_:credential:)`, and answers with `final(for:credential:)`.
+Class: standard.
 
-## Laws
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
 
-- The client and the server of the SCRAM-SHA-1 example in RFC 5802 section 5 produce its messages byte for byte.
-- A message read and written again gives the same text, extensions included, so the AuthMessage of section 3 is the same on both sides.
-- A user or authorization name escapes `,` as `=2C` and `=` as `=3D`. Any other `=` in a name is refused.
-- The attribute `m` anywhere in a message fails, as section 5.1 requires. Other extensions are kept and ignored.
-- An iteration count is a positive decimal number without leading zeros. Salt, channel binding and proof are strict Base64.
-- The client refuses a server nonce that does not start with its own nonce and add to it. The server refuses a final message whose nonce is not its own, or whose channel binding is not the GS2 header followed by the channel binding data you give.
-- Proofs and signatures are compared without stopping at the first difference.
-- The password is used as the bytes you give. Prepare it with SASLprep before, as section 2.2 asks.
+## Install
+
+- `.package(url: "https://github.com/rule-codes/ietf-rfc-5802", branch: "main")`
+- `.product(name: "IETF RFC 5802", package: "ietf-rfc-5802")`
+
+## Products
+
+- `IETF RFC 5802` (library)
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
+
+## Interface
+
+### IETF_RFC_5802
+
+- `IETF.RFC.5802` (enum)
+- `IETF.RFC.5802.Attribute` (struct)
+- `IETF.RFC.5802.Binding` (enum)
+- `IETF.RFC.5802.Credential` (struct)
+- `IETF.RFC.5802.Error` (enum)
+- `IETF.RFC.5802.Exchange` (struct)
+- `IETF.RFC.5802.Keys` (struct)
+- `IETF.RFC.5802.Mechanism` (struct)
+- `IETF.RFC.5802.Message` (enum)
+- `IETF.RFC.5802.Message.Client` (enum)
+- `IETF.RFC.5802.Message.Client.Final` (struct)
+- `IETF.RFC.5802.Message.Client.First` (struct)
+- `IETF.RFC.5802.Message.Server` (enum)
+- `IETF.RFC.5802.Message.Server.Final` (enum)
+- `IETF.RFC.5802.Message.Server.First` (struct)
+- `IETF.RFC.5802.Name` (struct)
+- `IETF.RFC.5802.Nonce` (struct)
