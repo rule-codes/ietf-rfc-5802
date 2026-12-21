@@ -38,7 +38,7 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.Unit {
         let mechanism = IETF.RFC.`5802`.Mechanism.sha1
         let first = try IETF.RFC.`5802`.Message.Client.First(Test.first)
         let server = try IETF.RFC.`5802`.Message.Server.First(Test.server)
-        let keys = mechanism.keys(password: Array("pencil".utf8), salt: server.salt, iterations: server.iterations)
+        let keys = mechanism.keys(password: try .init("pencil"), salt: server.salt, iterations: server.iterations)
         let final = try mechanism.final(after: first, server, keys: keys)
         #expect(final.text == Test.final)
         let exchange = IETF.RFC.`5802`.Exchange(first: first, server: server, final: final)
@@ -50,7 +50,7 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.Unit {
         let mechanism = IETF.RFC.`5802`.Mechanism.sha1
         let exchange = try Test.exchange()
         let credential = mechanism.credential(
-            password: Array("pencil".utf8),
+            password: try .init("pencil"),
             salt: exchange.server.salt,
             iterations: exchange.server.iterations
         )
@@ -87,7 +87,7 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.`Edge Case` {
         let mechanism = IETF.RFC.`5802`.Mechanism.sha1
         let exchange = try Test.exchange()
         let credential = mechanism.credential(
-            password: Array("pencils".utf8),
+            password: try .init("pencils"),
             salt: exchange.server.salt,
             iterations: exchange.server.iterations
         )
@@ -99,7 +99,7 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.`Edge Case` {
         let mechanism = IETF.RFC.`5802`.Mechanism.sha1
         let exchange = try Test.exchange()
         let credential = mechanism.credential(
-            password: Array("pencil".utf8),
+            password: try .init("pencil"),
             salt: exchange.server.salt,
             iterations: exchange.server.iterations
         )
@@ -111,7 +111,7 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.`Edge Case` {
         let mechanism = IETF.RFC.`5802`.Mechanism.sha1
         let first = try IETF.RFC.`5802`.Message.Client.First(Test.first)
         let server = try IETF.RFC.`5802`.Message.Server.First("r=other,s=QSXCR+Q6sek8bf92,i=1")
-        let keys = mechanism.keys(password: [], salt: server.salt, iterations: server.iterations)
+        let keys = mechanism.keys(password: try .init("pencil"), salt: server.salt, iterations: server.iterations)
         #expect(throws: IETF.RFC.`5802`.Error.nonce) { try mechanism.final(after: first, server, keys: keys) }
     }
 
@@ -138,6 +138,41 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.`Edge Case` {
         }
         #expect(throws: IETF.RFC.`5802`.Error.binding) {
             try IETF.RFC.`5802`.Message.Client.First("q,,n=user,r=abc")
+        }
+    }
+}
+
+extension `IETF.RFC.5802.Mechanism Tests`.Test.Unit {
+
+    static func proof(_ password: String) throws -> [UInt8] {
+        let mechanism = IETF.RFC.`5802`.Mechanism.sha1
+        let exchange = try Test.exchange()
+        let keys = mechanism.keys(
+            password: try .init(password),
+            salt: exchange.server.salt,
+            iterations: exchange.server.iterations
+        )
+        return mechanism.proof(for: exchange, keys: keys)
+    }
+
+    @Test
+    func `a password with a soft hyphen gives the proof of the password without it`() throws {
+        #expect(try Self.proof("I\u{00AD}X") == Self.proof("IX"))
+    }
+
+    @Test
+    func `SASLprep folds compatibility forms of the password`() throws {
+        #expect(try Self.proof("\u{2168}") == Self.proof("IX"))
+        #expect(try Self.proof("p\u{00E5}ss") == Self.proof("pa\u{030A}ss"))
+    }
+}
+
+extension `IETF.RFC.5802.Mechanism Tests`.Test.`Edge Case` {
+
+    @Test
+    func `a password SASLprep prohibits is refused`() {
+        #expect(throws: IETF.RFC.`3454`.Error.prohibited("\u{0007}")) {
+            try IETF.RFC.`4013`.Prepared("pass\u{0007}")
         }
     }
 }

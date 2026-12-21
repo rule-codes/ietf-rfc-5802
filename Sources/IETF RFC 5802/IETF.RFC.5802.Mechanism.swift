@@ -1,3 +1,4 @@
+public import IETF_RFC_4013
 internal import IETF_RFC_8018
 
 extension IETF.RFC.`5802` {
@@ -22,9 +23,13 @@ extension IETF.RFC.`5802`.Mechanism {
 
 extension IETF.RFC.`5802`.Mechanism {
 
-    public func keys(password: [UInt8], salt: [UInt8], iterations: Cardinal) -> IETF.RFC.`5802`.Keys {
+    public func keys(
+        password: IETF.RFC.`4013`.Prepared,
+        salt: [UInt8],
+        iterations: Cardinal
+    ) -> IETF.RFC.`5802`.Keys {
         let salted = IETF.RFC.`8018`.PBKDF2(hmac).key(
-            from: password,
+            from: Array(password.value.utf8),
             salt: salt,
             iterations: iterations,
             length: Cardinal(UInt(hmac.hash.outputLength))
@@ -35,7 +40,11 @@ extension IETF.RFC.`5802`.Mechanism {
         )
     }
 
-    public func credential(password: [UInt8], salt: [UInt8], iterations: Cardinal) -> IETF.RFC.`5802`.Credential {
+    public func credential(
+        password: IETF.RFC.`4013`.Prepared,
+        salt: [UInt8],
+        iterations: Cardinal
+    ) -> IETF.RFC.`5802`.Credential {
         let keys = keys(password: password, salt: salt, iterations: iterations)
         return IETF.RFC.`5802`.Credential(
             salt: salt,
