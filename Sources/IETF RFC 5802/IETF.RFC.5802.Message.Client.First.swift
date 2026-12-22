@@ -43,27 +43,29 @@ extension IETF.RFC.`5802`.Message.Client.First {
     }
 
     public init(_ text: String) throws(IETF.RFC.`5802`.Error) {
-        let fields = IETF.RFC.`5802`.Message.fields(text)
-        guard fields.count >= 4 else { throw .attribute("n") }
-        let binding = try IETF.RFC.`5802`.Binding(text: fields[0])
+        var fields = IETF.RFC.`5802`.Message.Fields(text[...])
+        guard let bound = fields.next(), let authorized = fields.next(), let named = fields.next(),
+            let nonced = fields.next()
+        else { throw .attribute("n") }
+        let binding = try IETF.RFC.`5802`.Binding(text: bound)
         let authorization: IETF.RFC.`5802`.Name? =
-            fields[1].isEmpty
+            authorized.isEmpty
             ? nil
             : try IETF.RFC.`5802`.Name(
-                text: IETF.RFC.`5802`.Attribute.parse(fields[1], expecting: "a"),
+                text: IETF.RFC.`5802`.Attribute.parse(authorized, expecting: "a"),
                 attribute: "a"
             )
         let user = try IETF.RFC.`5802`.Name(
-            text: IETF.RFC.`5802`.Attribute.parse(fields[2], expecting: "n"),
+            text: IETF.RFC.`5802`.Attribute.parse(named, expecting: "n"),
             attribute: "n"
         )
-        let nonce = try IETF.RFC.`5802`.Nonce(IETF.RFC.`5802`.Attribute.parse(fields[3], expecting: "r"))
+        let nonce = try IETF.RFC.`5802`.Nonce(IETF.RFC.`5802`.Attribute.parse(nonced, expecting: "r"))
         self.init(
             binding: binding,
             authorization: authorization,
             user: user,
             nonce: nonce,
-            extensions: try IETF.RFC.`5802`.Attribute.extensions(fields[4...])
+            extensions: try IETF.RFC.`5802`.Attribute.extensions(fields)
         )
     }
 }

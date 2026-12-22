@@ -40,14 +40,16 @@ extension IETF.RFC.`5802`.Message.Server.First {
     }
 
     public init(_ text: String) throws(IETF.RFC.`5802`.Error) {
-        let fields = IETF.RFC.`5802`.Message.fields(text)
-        guard fields.count >= 3 else { throw .attribute("i") }
-        let nonce = try IETF.RFC.`5802`.Nonce(IETF.RFC.`5802`.Attribute.parse(fields[0], expecting: "r"))
+        var fields = IETF.RFC.`5802`.Message.Fields(text[...])
+        guard let nonced = fields.next(), let salted = fields.next(), let counted = fields.next() else {
+            throw .attribute("i")
+        }
+        let nonce = try IETF.RFC.`5802`.Nonce(IETF.RFC.`5802`.Attribute.parse(nonced, expecting: "r"))
         let salt = try IETF.RFC.`5802`.bytes(
-            base64: IETF.RFC.`5802`.Attribute.parse(fields[1], expecting: "s"),
+            base64: IETF.RFC.`5802`.Attribute.parse(salted, expecting: "s"),
             attribute: "s"
         )
-        let count = try IETF.RFC.`5802`.Attribute.parse(fields[2], expecting: "i")
+        let count = try IETF.RFC.`5802`.Attribute.parse(counted, expecting: "i")
         guard count.utf8.first != UInt8(ascii: "0"), count.utf8.allSatisfy(IETF.RFC.`5802`.digit),
             let iterations = UInt(count)
         else { throw .value("i") }
@@ -55,7 +57,7 @@ extension IETF.RFC.`5802`.Message.Server.First {
             nonce: nonce,
             salt: salt,
             iterations: Cardinal(iterations),
-            extensions: IETF.RFC.`5802`.Attribute.extensions(fields[3...])
+            extensions: IETF.RFC.`5802`.Attribute.extensions(fields)
         )
     }
 }

@@ -18,9 +18,9 @@ extension IETF.RFC.`5802`.Message.Server.Final {
     }
 
     public init(_ text: String) throws(IETF.RFC.`5802`.Error) {
-        let fields = IETF.RFC.`5802`.Message.fields(text)
-        let attribute = try IETF.RFC.`5802`.Attribute.parse(fields[0])
-        _ = try IETF.RFC.`5802`.Attribute.extensions(fields[1...])
+        var fields = IETF.RFC.`5802`.Message.Fields(text[...])
+        let attribute = try IETF.RFC.`5802`.Attribute.parse(fields.next() ?? "")
+        _ = try IETF.RFC.`5802`.Attribute.extensions(fields)
         switch attribute.name {
         case "v": self = .verifier(try IETF.RFC.`5802`.bytes(base64: attribute.value, attribute: "v"))
         case "e": self = .error(attribute.value)

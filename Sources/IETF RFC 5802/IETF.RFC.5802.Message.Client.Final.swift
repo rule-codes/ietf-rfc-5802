@@ -38,21 +38,26 @@ extension IETF.RFC.`5802`.Message.Client.Final {
     }
 
     public init(_ text: String) throws(IETF.RFC.`5802`.Error) {
-        let fields = IETF.RFC.`5802`.Message.fields(text)
-        guard fields.count >= 3 else { throw .attribute("p") }
+        var fields = IETF.RFC.`5802`.Message.Fields(text[...])
+        guard let bound = fields.next(), let nonced = fields.next(), let rest = fields.rest else {
+            throw .attribute("p")
+        }
+        let comma = rest.lastIndex(of: ",")
         let binding = try IETF.RFC.`5802`.bytes(
-            base64: IETF.RFC.`5802`.Attribute.parse(fields[0], expecting: "c"),
+            base64: IETF.RFC.`5802`.Attribute.parse(bound, expecting: "c"),
             attribute: "c"
         )
-        let nonce = try IETF.RFC.`5802`.Nonce(IETF.RFC.`5802`.Attribute.parse(fields[1], expecting: "r"))
+        let nonce = try IETF.RFC.`5802`.Nonce(IETF.RFC.`5802`.Attribute.parse(nonced, expecting: "r"))
         let proof = try IETF.RFC.`5802`.bytes(
-            base64: IETF.RFC.`5802`.Attribute.parse(fields[fields.endIndex - 1], expecting: "p"),
+            base64: IETF.RFC.`5802`.Attribute.parse(comma.map { rest[rest.index(after: $0)...] } ?? rest, expecting: "p"),
             attribute: "p"
         )
         self.init(
             binding: binding,
             nonce: nonce,
-            extensions: try IETF.RFC.`5802`.Attribute.extensions(fields[2..<(fields.endIndex - 1)]),
+            extensions: try IETF.RFC.`5802`.Attribute.extensions(
+                IETF.RFC.`5802`.Message.Fields(comma.map { rest[..<$0] })
+            ),
             proof: proof
         )
     }
