@@ -1,6 +1,6 @@
 extension IETF.RFC.`5802`.Message.Server {
 
-    @frozen public struct First: Sendable, Hashable {
+    @frozen public struct First: Hashable {
 
         public let nonce: IETF.RFC.`5802`.Nonce
 

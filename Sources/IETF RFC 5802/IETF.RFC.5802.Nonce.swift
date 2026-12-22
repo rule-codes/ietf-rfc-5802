@@ -1,6 +1,6 @@
 extension IETF.RFC.`5802` {
 
-    @frozen public struct Nonce: Sendable, Hashable {
+    @frozen public struct Nonce: Hashable {
 
         public let text: String
 

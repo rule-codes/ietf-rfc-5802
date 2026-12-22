@@ -1,6 +1,6 @@
 extension IETF.RFC.`5802` {
 
-    @frozen public struct Keys: Sendable, Hashable {
+    @frozen public struct Keys: Hashable {
 
         public let client: [UInt8]
 

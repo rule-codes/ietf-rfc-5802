@@ -3,7 +3,7 @@ internal import IETF_RFC_8018
 
 extension IETF.RFC.`5802` {
 
-    @frozen public struct Mechanism: Sendable {
+    @frozen public struct Mechanism {
 
         public let name: String
 

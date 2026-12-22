@@ -1,6 +1,6 @@
 extension IETF.RFC.`5802` {
 
-    @frozen public struct Attribute: Sendable, Hashable {
+    @frozen public struct Attribute: Hashable {
 
         public let name: Unicode.Scalar
 

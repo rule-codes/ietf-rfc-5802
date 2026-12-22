@@ -1,6 +1,6 @@
 extension IETF.RFC.`5802` {
 
-    @frozen public enum Binding: Sendable, Hashable {
+    @frozen public enum Binding: Hashable {
 
         case unsupported
 

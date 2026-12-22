@@ -1,6 +1,6 @@
 extension IETF.RFC.`5802`.Message.Server {
 
-    @frozen public enum Final: Sendable, Hashable {
+    @frozen public enum Final: Hashable {
 
         case verifier([UInt8])
 

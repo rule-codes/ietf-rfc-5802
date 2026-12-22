@@ -1,6 +1,6 @@
 extension IETF.RFC.`5802` {
 
-    @frozen public struct Credential: Sendable, Hashable {
+    @frozen public struct Credential: Hashable {
 
         public let salt: [UInt8]
 

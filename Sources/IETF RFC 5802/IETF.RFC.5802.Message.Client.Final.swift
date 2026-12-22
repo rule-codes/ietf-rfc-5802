@@ -1,6 +1,6 @@
 extension IETF.RFC.`5802`.Message.Client {
 
-    @frozen public struct Final: Sendable, Hashable {
+    @frozen public struct Final: Hashable {
 
         public let binding: [UInt8]
 

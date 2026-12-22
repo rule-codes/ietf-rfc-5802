@@ -1,6 +1,6 @@
 extension IETF.RFC.`5802` {
 
-    public enum Error: Swift.Error, Sendable, Equatable {
+    public enum Error: Swift.Error, Equatable {
 
         case attribute(Unicode.Scalar)
 
@@ -13,3 +13,5 @@ extension IETF.RFC.`5802` {
         case nonce
     }
 }
+
+extension IETF.RFC.`5802`.Error: Swift.Hashable {}
