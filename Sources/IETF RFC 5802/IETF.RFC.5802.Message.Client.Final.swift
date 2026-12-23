@@ -38,7 +38,7 @@ extension IETF.RFC.`5802`.Message.Client.Final {
     }
 
     public init(_ text: String) throws(IETF.RFC.`5802`.Error) {
-        var fields = IETF.RFC.`5802`.Message.Fields(text[...])
+        var fields = IETF.RFC.`5802`.Message.Fields(Substring(text))
         guard let bound = fields.next(), let nonced = fields.next(), let rest = fields.rest else {
             throw .attribute("p")
         }

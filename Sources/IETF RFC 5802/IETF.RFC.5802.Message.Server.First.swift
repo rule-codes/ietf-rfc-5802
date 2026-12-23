@@ -40,7 +40,7 @@ extension IETF.RFC.`5802`.Message.Server.First {
     }
 
     public init(_ text: String) throws(IETF.RFC.`5802`.Error) {
-        var fields = IETF.RFC.`5802`.Message.Fields(text[...])
+        var fields = IETF.RFC.`5802`.Message.Fields(Substring(text))
         guard let nonced = fields.next(), let salted = fields.next(), let counted = fields.next() else {
             throw .attribute("i")
         }

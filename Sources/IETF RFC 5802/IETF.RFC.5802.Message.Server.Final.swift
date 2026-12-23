@@ -18,7 +18,7 @@ extension IETF.RFC.`5802`.Message.Server.Final {
     }
 
     public init(_ text: String) throws(IETF.RFC.`5802`.Error) {
-        var fields = IETF.RFC.`5802`.Message.Fields(text[...])
+        var fields = IETF.RFC.`5802`.Message.Fields(Substring(text))
         let attribute = try IETF.RFC.`5802`.Attribute.parse(fields.next() ?? "")
         _ = try IETF.RFC.`5802`.Attribute.extensions(fields)
         switch attribute.name {

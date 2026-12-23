@@ -68,6 +68,15 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.Unit {
     }
 
     @Test
+    func `a final message keeps the extensions that stand before its proof`() throws {
+        let text = "c=biws,r=abc,x=1,y=2,p=AAAA"
+        let final = try IETF.RFC.`5802`.Message.Client.Final(text)
+        #expect(final.extensions.map(\.text) == ["x=1", "y=2"])
+        #expect(final.proof == [0, 0, 0])
+        #expect(final.text == text)
+    }
+
+    @Test
     func `a name escapes comma and equals sign`() throws {
         let first = try IETF.RFC.`5802`.Message.Client.First("p=tls-unique,a=ad=3Dmin,n=a=2Cb,r=abc,x=1")
         #expect(first.binding == .required("tls-unique"))
