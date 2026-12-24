@@ -1,30 +1,22 @@
+import Product_Macro
+
 extension IETF.RFC.`5802`.Message.Client {
 
+    @Memberwise
     @frozen public struct First: Hashable {
 
+        @Default(IETF.RFC.`5802`.Binding.unsupported)
         public let binding: IETF.RFC.`5802`.Binding
 
+        @Default(nil)
         public let authorization: IETF.RFC.`5802`.Name?
 
         public let user: IETF.RFC.`5802`.Name
 
         public let nonce: IETF.RFC.`5802`.Nonce
 
+        @Default([])
         public let extensions: [IETF.RFC.`5802`.Attribute]
-
-        public init(
-            binding: IETF.RFC.`5802`.Binding = .unsupported,
-            authorization: IETF.RFC.`5802`.Name? = nil,
-            user: IETF.RFC.`5802`.Name,
-            nonce: IETF.RFC.`5802`.Nonce,
-            extensions: [IETF.RFC.`5802`.Attribute] = []
-        ) {
-            self.binding = binding
-            self.authorization = authorization
-            self.user = user
-            self.nonce = nonce
-            self.extensions = extensions
-        }
     }
 }
 

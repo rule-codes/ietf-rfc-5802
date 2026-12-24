@@ -22,6 +22,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-4648", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-8018", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-4013", branch: "main"),
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
     ],
     targets: [
         .target(
@@ -34,6 +35,7 @@ let package = Package(
                 .product(name: "IETF RFC 4648", package: "ietf-rfc-4648"),
                 .product(name: "IETF RFC 8018", package: "ietf-rfc-8018"),
                 .product(name: "IETF RFC 4013", package: "ietf-rfc-4013"),
+                .product(name: "Product Macro", package: "product"),
             ]
         ),
         .testTarget(
