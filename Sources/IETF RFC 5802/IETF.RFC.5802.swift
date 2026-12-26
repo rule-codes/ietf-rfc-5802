@@ -3,7 +3,7 @@ public import IETF_RFC
 internal import IETF_RFC_4648
 
 extension IETF.RFC {
-    @frozen public enum `5802` {}
+    public enum `5802` {}
 }
 
 extension IETF.RFC.`5802` {

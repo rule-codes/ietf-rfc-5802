@@ -1,5 +1,5 @@
 extension IETF.RFC.`5802` {
-    @frozen public enum Message {}
+    public enum Message {}
 }
 
 extension IETF.RFC.`5802`.Message {

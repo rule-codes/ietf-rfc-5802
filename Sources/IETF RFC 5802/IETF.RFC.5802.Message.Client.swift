@@ -1,3 +1,3 @@
 extension IETF.RFC.`5802`.Message {
-    @frozen public enum Client {}
+    public enum Client {}
 }
