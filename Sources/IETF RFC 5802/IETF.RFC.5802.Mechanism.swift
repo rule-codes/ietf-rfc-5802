@@ -27,13 +27,21 @@ extension IETF.RFC.`5802`.Mechanism {
         password: IETF.RFC.`4013`.Prepared,
         salt: [UInt8],
         iterations: Cardinal
-    ) -> IETF.RFC.`5802`.Keys {
-        let salted = IETF.RFC.`8018`.PBKDF2(hmac).key(
-            from: Array(password.value.utf8),
-            salt: salt,
-            iterations: iterations,
-            length: Cardinal(UInt(hmac.hash.outputLength))
-        )
+    ) throws(IETF.RFC.`5802`.Error) -> IETF.RFC.`5802`.Keys {
+        let salted: [UInt8]
+        do throws(IETF.RFC.`8018`.Error) {
+            salted = try IETF.RFC.`8018`.PBKDF2(hmac).key(
+                from: Array(password.value.utf8),
+                salt: salt,
+                iterations: iterations,
+                length: Cardinal(UInt(hmac.hash.outputLength))
+            )
+        } catch {
+            switch error {
+            case .iterations: throw .value("i")
+            case .length, .hashOutputLength: throw .hash
+            }
+        }
         return IETF.RFC.`5802`.Keys(
             client: hmac.code(for: Array("Client Key".utf8), key: salted),
             server: hmac.code(for: Array("Server Key".utf8), key: salted)
@@ -44,8 +52,8 @@ extension IETF.RFC.`5802`.Mechanism {
         password: IETF.RFC.`4013`.Prepared,
         salt: [UInt8],
         iterations: Cardinal
-    ) -> IETF.RFC.`5802`.Credential {
-        let keys = keys(password: password, salt: salt, iterations: iterations)
+    ) throws(IETF.RFC.`5802`.Error) -> IETF.RFC.`5802`.Credential {
+        let keys = try keys(password: password, salt: salt, iterations: iterations)
         return IETF.RFC.`5802`.Credential(
             salt: salt,
             iterations: iterations,

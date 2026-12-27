@@ -38,7 +38,7 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.Unit {
         let mechanism = IETF.RFC.`5802`.Mechanism.sha1
         let first = try IETF.RFC.`5802`.Message.Client.First(Test.first)
         let server = try IETF.RFC.`5802`.Message.Server.First(Test.server)
-        let keys = mechanism.keys(password: try .init("pencil"), salt: server.salt, iterations: server.iterations)
+        let keys = try mechanism.keys(password: try .init("pencil"), salt: server.salt, iterations: server.iterations)
         let final = try mechanism.final(after: first, server, keys: keys)
         #expect(final.text == Test.final)
         let exchange = IETF.RFC.`5802`.Exchange(first: first, server: server, final: final)
@@ -49,7 +49,7 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.Unit {
     func `the server of RFC 5802 section 5 accepts the proof and signs`() throws {
         let mechanism = IETF.RFC.`5802`.Mechanism.sha1
         let exchange = try Test.exchange()
-        let credential = mechanism.credential(
+        let credential = try mechanism.credential(
             password: try .init("pencil"),
             salt: exchange.server.salt,
             iterations: exchange.server.iterations
@@ -95,7 +95,7 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.`Edge Case` {
     func `the server refuses a wrong password`() throws {
         let mechanism = IETF.RFC.`5802`.Mechanism.sha1
         let exchange = try Test.exchange()
-        let credential = mechanism.credential(
+        let credential = try mechanism.credential(
             password: try .init("pencils"),
             salt: exchange.server.salt,
             iterations: exchange.server.iterations
@@ -107,7 +107,7 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.`Edge Case` {
     func `the server refuses a binding other than the header`() throws {
         let mechanism = IETF.RFC.`5802`.Mechanism.sha1
         let exchange = try Test.exchange()
-        let credential = mechanism.credential(
+        let credential = try mechanism.credential(
             password: try .init("pencil"),
             salt: exchange.server.salt,
             iterations: exchange.server.iterations
@@ -120,8 +120,24 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.`Edge Case` {
         let mechanism = IETF.RFC.`5802`.Mechanism.sha1
         let first = try IETF.RFC.`5802`.Message.Client.First(Test.first)
         let server = try IETF.RFC.`5802`.Message.Server.First("r=other,s=QSXCR+Q6sek8bf92,i=1")
-        let keys = mechanism.keys(password: try .init("pencil"), salt: server.salt, iterations: server.iterations)
+        let keys = try mechanism.keys(password: try .init("pencil"), salt: server.salt, iterations: server.iterations)
         #expect(throws: IETF.RFC.`5802`.Error.nonce) { try mechanism.final(after: first, server, keys: keys) }
+    }
+
+    @Test
+    func `a credential of no iterations is refused`() {
+        #expect(throws: IETF.RFC.`5802`.Error.value("i")) {
+            try IETF.RFC.`5802`.Mechanism.sha1.credential(password: .init("pencil"), salt: [1], iterations: 0)
+        }
+    }
+
+    @Test
+    func `a hash that gives fewer bytes than it states makes no keys`() throws {
+        let hash = try IETF.RFC.`2104`.Hash(blockLength: 64, outputLength: 20) { _ in [UInt8](repeating: 0, count: 16) }
+        let mechanism = IETF.RFC.`5802`.Mechanism(name: "SCRAM-SHORT", hmac: .init(hash))
+        #expect(throws: IETF.RFC.`5802`.Error.hash) {
+            try mechanism.keys(password: .init("pencil"), salt: [1], iterations: 1)
+        }
     }
 
     @Test
@@ -156,7 +172,7 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.Unit {
     static func proof(_ password: String) throws -> [UInt8] {
         let mechanism = IETF.RFC.`5802`.Mechanism.sha1
         let exchange = try Test.exchange()
-        let keys = mechanism.keys(
+        let keys = try mechanism.keys(
             password: try .init(password),
             salt: exchange.server.salt,
             iterations: exchange.server.iterations

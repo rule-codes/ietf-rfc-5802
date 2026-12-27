@@ -11,6 +11,8 @@ extension IETF.RFC.`5802` {
         case mandatoryExtension
 
         case nonce
+
+        case hash
     }
 }
 
