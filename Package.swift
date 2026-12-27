@@ -17,6 +17,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/rule-codes/ietf-rfc", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ascii", branch: "main"),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-2104", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-4648", branch: "main"),
@@ -30,6 +31,7 @@ let package = Package(
             dependencies: [
                 .product(name: "IETF RFC", package: "ietf-rfc"),
                 .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "ASCII", package: "ascii"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "IETF RFC 2104", package: "ietf-rfc-2104"),
                 .product(name: "IETF RFC 4648", package: "ietf-rfc-4648"),

@@ -201,3 +201,97 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.`Edge Case` {
         }
     }
 }
+
+extension `IETF.RFC.5802.Mechanism Tests`.Test.Unit {
+
+    @Test
+    func `the signed message joins the three messages without the header and the proof`() throws {
+        #expect(
+            try String(decoding: Test.exchange().message, as: UTF8.self)
+                == "n=user,r=fyko+d2lbbFgONRv9qkxdawL,\(Test.server),c=biws,r=fyko+d2lbbFgONRv9qkxdawL3rfcNHYJY1ZVvWVs7j"
+        )
+    }
+
+    @Test
+    func `the binding of the channel follows the header and is verified`() throws {
+        let mechanism = IETF.RFC.`5802`.Mechanism.sha1
+        let first = try IETF.RFC.`5802`.Message.Client.First("p=tls-unique,,n=user,r=abc")
+        let server = try IETF.RFC.`5802`.Message.Server.First("r=abcdef,s=AAAA,i=1")
+        let keys = try mechanism.keys(password: .init("pencil"), salt: server.salt, iterations: server.iterations)
+        let credential = try mechanism.credential(
+            password: .init("pencil"),
+            salt: server.salt,
+            iterations: server.iterations
+        )
+        let final = try mechanism.final(after: first, server, keys: keys, binding: [1, 2])
+        #expect(final.binding == Array("p=tls-unique,,".utf8) + [1, 2])
+        let exchange = IETF.RFC.`5802`.Exchange(first: first, server: server, final: final)
+        #expect(mechanism.verify(exchange, credential: credential, binding: [1, 2]))
+        #expect(!mechanism.verify(exchange, credential: credential, binding: [1, 3]))
+        #expect(!mechanism.verify(exchange, credential: credential))
+    }
+}
+
+extension `IETF.RFC.5802.Mechanism Tests`.Test.`Edge Case` {
+
+    @Test
+    func `the client refuses an error and a signature that is not the server's`() throws {
+        let mechanism = IETF.RFC.`5802`.Mechanism.sha1
+        let exchange = try Test.exchange()
+        let keys = try mechanism.keys(
+            password: .init("pencil"),
+            salt: exchange.server.salt,
+            iterations: exchange.server.iterations
+        )
+        let signature = mechanism.signature(for: exchange, server: keys.server)
+        #expect(mechanism.verify(.verifier(signature), for: exchange, keys: keys))
+        #expect(!mechanism.verify(.error("other-error"), for: exchange, keys: keys))
+        #expect(!mechanism.verify(.verifier(signature.dropLast()), for: exchange, keys: keys))
+        #expect(!mechanism.verify(.verifier(signature.dropLast() + [signature[19] ^ 1]), for: exchange, keys: keys))
+    }
+
+    @Test
+    func `the server refuses a proof of another length`() throws {
+        let mechanism = IETF.RFC.`5802`.Mechanism.sha1
+        let exchange = try Test.exchange()
+        let credential = try mechanism.credential(
+            password: .init("pencil"),
+            salt: exchange.server.salt,
+            iterations: exchange.server.iterations
+        )
+        let proofs: [[UInt8]] = [[], exchange.final.proof.dropLast(), exchange.final.proof + [0]]
+        for proof in proofs {
+            let final = IETF.RFC.`5802`.Message.Client.Final(
+                binding: exchange.final.binding,
+                nonce: exchange.final.nonce,
+                proof: proof
+            )
+            let changed = IETF.RFC.`5802`.Exchange(first: exchange.first, server: exchange.server, final: final)
+            #expect(!mechanism.verify(changed, credential: credential))
+        }
+    }
+
+    @Test(arguments: [("abc", "abc"), ("xyzdef", "xyzdef"), ("abcdef", "abcxyz")])
+    func `the server refuses a nonce that is not its own extension of the client's`(
+        _ server: String,
+        _ final: String
+    ) throws {
+        let mechanism = IETF.RFC.`5802`.Mechanism.sha1
+        let first = try IETF.RFC.`5802`.Message.Client.First("n,,n=user,r=abc")
+        let answer = try IETF.RFC.`5802`.Message.Server.First("r=\(server),s=AAAA,i=1")
+        let keys = try mechanism.keys(password: .init("pencil"), salt: answer.salt, iterations: 1)
+        let credential = try mechanism.credential(password: .init("pencil"), salt: answer.salt, iterations: 1)
+        let unproven = IETF.RFC.`5802`.Message.Client.Final(
+            binding: Array(first.header.utf8),
+            nonce: try .init(final),
+            proof: []
+        )
+        let proof = mechanism.proof(for: .init(first: first, server: answer, final: unproven), keys: keys)
+        let exchange = IETF.RFC.`5802`.Exchange(
+            first: first,
+            server: answer,
+            final: .init(binding: unproven.binding, nonce: unproven.nonce, proof: proof)
+        )
+        #expect(!mechanism.verify(exchange, credential: credential))
+    }
+}

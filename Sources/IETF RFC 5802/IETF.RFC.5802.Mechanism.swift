@@ -34,7 +34,7 @@ extension IETF.RFC.`5802`.Mechanism {
                 from: Array(password.value.utf8),
                 salt: salt,
                 iterations: iterations,
-                length: Cardinal(UInt(hmac.hash.outputLength))
+                length: Cardinal(hmac.hash.outputLength.magnitude)
             )
         } catch {
             switch error {

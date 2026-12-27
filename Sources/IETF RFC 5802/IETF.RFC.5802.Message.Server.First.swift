@@ -1,3 +1,5 @@
+internal import ASCII
+
 extension IETF.RFC.`5802`.Message.Server {
 
     @frozen public struct First: Hashable {
@@ -50,7 +52,7 @@ extension IETF.RFC.`5802`.Message.Server.First {
             attribute: "s"
         )
         let count = try IETF.RFC.`5802`.Attribute.parse(counted, expecting: "i")
-        guard count.utf8.first != UInt8(ascii: "0"), count.utf8.allSatisfy(IETF.RFC.`5802`.digit),
+        guard count.utf8.first != UInt8(ascii: "0"), count.utf8.allSatisfy(ASCII.Classification.isDigit),
             let iterations = UInt(count)
         else { throw .value("i") }
         try self.init(

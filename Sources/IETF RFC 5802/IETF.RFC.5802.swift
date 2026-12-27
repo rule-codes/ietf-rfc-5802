@@ -16,12 +16,4 @@ extension IETF.RFC.`5802` {
         guard let bytes = [Byte](base64Encoded: text, strictness: .strict) else { throw .value(attribute) }
         return [UInt8](bitPatterns: bytes)
     }
-
-    static func letter(_ byte: UInt8) -> Bool {
-        (UInt8(ascii: "a")...UInt8(ascii: "z")).contains(byte) || (UInt8(ascii: "A")...UInt8(ascii: "Z")).contains(byte)
-    }
-
-    static func digit(_ byte: UInt8) -> Bool {
-        (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte)
-    }
 }

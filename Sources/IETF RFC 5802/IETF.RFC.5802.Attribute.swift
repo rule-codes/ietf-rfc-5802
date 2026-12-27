@@ -1,3 +1,5 @@
+internal import ASCII
+
 extension IETF.RFC.`5802` {
 
     @frozen public struct Attribute: Hashable {
@@ -7,7 +9,7 @@ extension IETF.RFC.`5802` {
         public let value: String
 
         public init(name: Unicode.Scalar, value: String) throws(IETF.RFC.`5802`.Error) {
-            guard name.isASCII, IETF.RFC.`5802`.letter(UInt8(ascii: name)) else { throw .attribute(name) }
+            guard let byte = UInt8(exactly: name.value), ASCII.Classification.isLetter(byte) else { throw .attribute(name) }
             guard !value.isEmpty, !value.utf8.contains(UInt8(ascii: ",")) else { throw .value(name) }
             self.name = name
             self.value = value

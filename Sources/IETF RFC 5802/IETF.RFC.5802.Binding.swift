@@ -1,3 +1,5 @@
+internal import ASCII
+
 extension IETF.RFC.`5802` {
 
     @frozen public enum Binding: Hashable {
@@ -30,7 +32,7 @@ extension IETF.RFC.`5802`.Binding {
             let name = text.utf8.dropFirst(2)
             guard text.hasPrefix("p="), !name.isEmpty,
                 name.allSatisfy({
-                    IETF.RFC.`5802`.letter($0) || IETF.RFC.`5802`.digit($0)
+                    ASCII.Classification.isAlphanumeric($0)
                         || $0 == UInt8(ascii: ".") || $0 == UInt8(ascii: "-")
                 })
             else { throw .binding }

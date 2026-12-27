@@ -18,9 +18,11 @@ extension IETF.RFC.`5802`.Message.Server.Final {
     }
 
     public init(_ text: String) throws(IETF.RFC.`5802`.Error) {
-        var fields = IETF.RFC.`5802`.Message.Fields(Substring(text))
-        let attribute = try IETF.RFC.`5802`.Attribute.parse(fields.next() ?? "")
-        _ = try IETF.RFC.`5802`.Attribute.extensions(fields)
+        let comma = text.firstIndex(of: ",")
+        let attribute = try IETF.RFC.`5802`.Attribute.parse(comma.map { text[..<$0] } ?? text[...])
+        _ = try IETF.RFC.`5802`.Attribute.extensions(
+            IETF.RFC.`5802`.Message.Fields(comma.map { text[text.index(after: $0)...] })
+        )
         switch attribute.name {
         case "v": self = .verifier(try IETF.RFC.`5802`.bytes(base64: attribute.value, attribute: "v"))
         case "e": self = .error(attribute.value)

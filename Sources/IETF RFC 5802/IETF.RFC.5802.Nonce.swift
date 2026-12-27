@@ -1,3 +1,5 @@
+internal import ASCII
+
 extension IETF.RFC.`5802` {
 
     @frozen public struct Nonce: Hashable {
@@ -6,7 +8,7 @@ extension IETF.RFC.`5802` {
 
         public init(_ text: String) throws(IETF.RFC.`5802`.Error) {
             guard !text.isEmpty,
-                text.utf8.allSatisfy({ (UInt8(ascii: "!")...UInt8(ascii: "~")).contains($0) && $0 != UInt8(ascii: ",") })
+                text.utf8.allSatisfy({ ASCII.Classification.isVisible($0) && $0 != UInt8(ascii: ",") })
             else { throw .value("r") }
             self.text = text
         }
