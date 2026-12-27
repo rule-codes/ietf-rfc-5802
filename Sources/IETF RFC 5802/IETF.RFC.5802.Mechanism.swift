@@ -1,3 +1,4 @@
+internal import Byte
 public import IETF_RFC_4013
 internal import IETF_RFC_8018
 
@@ -99,7 +100,7 @@ extension IETF.RFC.`5802`.Mechanism {
         keys: IETF.RFC.`5802`.Keys
     ) -> Bool {
         guard case .verifier(let received) = final else { return false }
-        return IETF.RFC.`5802`.Exchange.equal(received, signature(for: exchange, server: keys.server))
+        return received.matches(secret: signature(for: exchange, server: keys.server))
     }
 }
 
@@ -112,12 +113,12 @@ extension IETF.RFC.`5802`.Mechanism {
     ) -> Bool {
         guard exchange.server.nonce.extends(exchange.first.nonce),
             exchange.final.nonce == exchange.server.nonce,
-            IETF.RFC.`5802`.Exchange.equal(exchange.final.binding, Array(exchange.first.header.utf8) + data),
+            exchange.final.binding.matches(secret: Array(exchange.first.header.utf8) + data),
             exchange.final.proof.count == hmac.hash.outputLength
         else { return false }
         let signature = hmac.code(for: exchange.message, key: credential.stored)
         let client = zip(exchange.final.proof, signature).map { $0 ^ $1 }
-        return IETF.RFC.`5802`.Exchange.equal(hmac.hash(client), credential.stored)
+        return hmac.hash(client).matches(secret: credential.stored)
     }
 
     public func final(
