@@ -1,3 +1,4 @@
+import Byte
 import IETF_RFC_5802
 import Testing
 
@@ -73,8 +74,8 @@ struct `IETF.RFC.5802.Message Tests` {
     func `a first message of the server needs a salt and an iteration`() throws {
         let nonce = try IETF.RFC.`5802`.Nonce("abc")
         #expect(throws: IETF.RFC.`5802`.Error.value("s")) { try Server.First(nonce: nonce, salt: [], iterations: 1) }
-        #expect(throws: IETF.RFC.`5802`.Error.value("i")) { try Server.First(nonce: nonce, salt: [0], iterations: 0) }
-        #expect(try Server.First(nonce: nonce, salt: [0, 0, 0], iterations: 1).text == "r=abc,s=AAAA,i=1")
+        #expect(throws: IETF.RFC.`5802`.Error.value("i")) { try Server.First(nonce: nonce, salt: [Byte(bitPattern: 0)], iterations: 0) }
+        #expect(try Server.First(nonce: nonce, salt: [Byte](bitPatterns: [0, 0, 0]), iterations: 1).text == "r=abc,s=AAAA,i=1")
     }
 
     @Test(arguments: [
@@ -102,7 +103,7 @@ struct `IETF.RFC.5802.Message Tests` {
 
     @Test
     func `a final message of the server may carry extensions after its verifier`() throws {
-        #expect(try Server.Final("v=AAAA,x=1,y=2") == .verifier([0, 0, 0]))
+        #expect(try Server.Final("v=AAAA,x=1,y=2") == .verifier([Byte](bitPatterns: [0, 0, 0])))
     }
 
     @Test

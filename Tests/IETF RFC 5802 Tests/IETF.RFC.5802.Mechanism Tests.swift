@@ -1,3 +1,4 @@
+import Byte
 import IETF_RFC_5802
 import Testing
 
@@ -72,7 +73,7 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.Unit {
         let text = "c=biws,r=abc,x=1,y=2,p=AAAA"
         let final = try IETF.RFC.`5802`.Message.Client.Final(text)
         #expect(final.extensions.map(\.text) == ["x=1", "y=2"])
-        #expect(final.proof == [0, 0, 0])
+        #expect(final.proof == [Byte](bitPatterns: [0, 0, 0]))
         #expect(final.text == text)
     }
 
@@ -112,7 +113,7 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.`Edge Case` {
             salt: exchange.server.salt,
             iterations: exchange.server.iterations
         )
-        #expect(!mechanism.verify(exchange, credential: credential, binding: [1]))
+        #expect(!mechanism.verify(exchange, credential: credential, binding: [Byte(bitPattern: 1)]))
     }
 
     @Test
@@ -127,7 +128,7 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.`Edge Case` {
     @Test
     func `a credential of no iterations is refused`() {
         #expect(throws: IETF.RFC.`5802`.Error.value("i")) {
-            try IETF.RFC.`5802`.Mechanism.sha1.credential(password: .init("pencil"), salt: [1], iterations: 0)
+            try IETF.RFC.`5802`.Mechanism.sha1.credential(password: .init("pencil"), salt: [Byte(bitPattern: 1)], iterations: 0)
         }
     }
 
@@ -136,7 +137,7 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.`Edge Case` {
         let hash = try IETF.RFC.`2104`.Hash(blockLength: 64, outputLength: 20) { _ in [UInt8](repeating: 0, count: 16) }
         let mechanism = IETF.RFC.`5802`.Mechanism(name: "SCRAM-SHORT", hmac: .init(hash))
         #expect(throws: IETF.RFC.`5802`.Error.hash) {
-            try mechanism.keys(password: .init("pencil"), salt: [1], iterations: 1)
+            try mechanism.keys(password: .init("pencil"), salt: [Byte(bitPattern: 1)], iterations: 1)
         }
     }
 
@@ -169,7 +170,7 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.`Edge Case` {
 
 extension `IETF.RFC.5802.Mechanism Tests`.Test.Unit {
 
-    static func proof(_ password: String) throws -> [UInt8] {
+    static func proof(_ password: String) throws -> [Byte] {
         let mechanism = IETF.RFC.`5802`.Mechanism.sha1
         let exchange = try Test.exchange()
         let keys = try mechanism.keys(
@@ -223,11 +224,11 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.Unit {
             salt: server.salt,
             iterations: server.iterations
         )
-        let final = try mechanism.final(after: first, server, keys: keys, binding: [1, 2])
-        #expect(final.binding == Array("p=tls-unique,,".utf8) + [1, 2])
+        let final = try mechanism.final(after: first, server, keys: keys, binding: [Byte](bitPatterns: [1, 2]))
+        #expect(final.binding == [Byte](utf8: "p=tls-unique,,") + [Byte](bitPatterns: [1, 2]))
         let exchange = IETF.RFC.`5802`.Exchange(first: first, server: server, final: final)
-        #expect(mechanism.verify(exchange, credential: credential, binding: [1, 2]))
-        #expect(!mechanism.verify(exchange, credential: credential, binding: [1, 3]))
+        #expect(mechanism.verify(exchange, credential: credential, binding: [Byte](bitPatterns: [1, 2])))
+        #expect(!mechanism.verify(exchange, credential: credential, binding: [Byte](bitPatterns: [1, 3])))
         #expect(!mechanism.verify(exchange, credential: credential))
     }
 }
@@ -247,7 +248,7 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.`Edge Case` {
         #expect(mechanism.verify(.verifier(signature), for: exchange, keys: keys))
         #expect(!mechanism.verify(.error("other-error"), for: exchange, keys: keys))
         #expect(!mechanism.verify(.verifier(signature.dropLast()), for: exchange, keys: keys))
-        #expect(!mechanism.verify(.verifier(signature.dropLast() + [signature[19] ^ 1]), for: exchange, keys: keys))
+        #expect(!mechanism.verify(.verifier(signature.dropLast() + [Byte(bitPattern: signature[19].bitPattern ^ 1)]), for: exchange, keys: keys))
     }
 
     @Test
@@ -259,7 +260,7 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.`Edge Case` {
             salt: exchange.server.salt,
             iterations: exchange.server.iterations
         )
-        let proofs: [[UInt8]] = [[], exchange.final.proof.dropLast(), exchange.final.proof + [0]]
+        let proofs: [[Byte]] = [[], exchange.final.proof.dropLast(), exchange.final.proof + [Byte(bitPattern: 0)]]
         for proof in proofs {
             let final = IETF.RFC.`5802`.Message.Client.Final(
                 binding: exchange.final.binding,
@@ -282,7 +283,7 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.`Edge Case` {
         let keys = try mechanism.keys(password: .init("pencil"), salt: answer.salt, iterations: 1)
         let credential = try mechanism.credential(password: .init("pencil"), salt: answer.salt, iterations: 1)
         let unproven = IETF.RFC.`5802`.Message.Client.Final(
-            binding: Array(first.header.utf8),
+            binding: [Byte](utf8: first.header),
             nonce: try .init(final),
             proof: []
         )

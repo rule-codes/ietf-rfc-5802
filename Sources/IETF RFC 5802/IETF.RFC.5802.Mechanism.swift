@@ -1,4 +1,4 @@
-internal import Byte
+public import Byte
 internal import CPU
 public import IETF_RFC_4013
 internal import IETF_RFC_8018
@@ -27,7 +27,7 @@ extension IETF.RFC.`5802`.Mechanism {
 
     public func keys(
         password: IETF.RFC.`4013`.Prepared,
-        salt: [UInt8],
+        salt: [Byte],
         iterations: Cardinal
     ) throws(IETF.RFC.`5802`.Error) -> IETF.RFC.`5802`.Keys {
         let bytes = Array(password.value.utf8)
@@ -36,7 +36,7 @@ extension IETF.RFC.`5802`.Mechanism {
         do throws(IETF.RFC.`8018`.Error) {
             salted = try IETF.RFC.`8018`.PBKDF2(hmac).key(
                 from: bytes,
-                salt: salt,
+                salt: [UInt8](bitPatterns: salt),
                 iterations: iterations,
                 length: Cardinal(hmac.hash.outputLength.magnitude)
             )
@@ -48,37 +48,37 @@ extension IETF.RFC.`5802`.Mechanism {
         }
         CPU.Secret.mark(salted.span.bytes)
         return IETF.RFC.`5802`.Keys(
-            client: hmac.code(for: Array("Client Key".utf8), key: salted),
-            server: hmac.code(for: Array("Server Key".utf8), key: salted)
+            client: [Byte](bitPatterns: hmac.code(for: Array("Client Key".utf8), key: salted)),
+            server: [Byte](bitPatterns: hmac.code(for: Array("Server Key".utf8), key: salted))
         )
     }
 
     public func credential(
         password: IETF.RFC.`4013`.Prepared,
-        salt: [UInt8],
+        salt: [Byte],
         iterations: Cardinal
     ) throws(IETF.RFC.`5802`.Error) -> IETF.RFC.`5802`.Credential {
         let keys = try keys(password: password, salt: salt, iterations: iterations)
-        CPU.Secret.mark(keys.client.span.bytes)
-        CPU.Secret.mark(keys.server.span.bytes)
+        unsafe CPU.Secret.mark(keys.client.span.bytes)
+        unsafe CPU.Secret.mark(keys.server.span.bytes)
         return IETF.RFC.`5802`.Credential(
             salt: salt,
             iterations: iterations,
-            stored: hmac.hash(keys.client),
+            stored: hmac.hash(of: keys.client),
             server: keys.server
         )
     }
 
-    public func proof(for exchange: IETF.RFC.`5802`.Exchange, keys: IETF.RFC.`5802`.Keys) -> [UInt8] {
-        CPU.Secret.mark(keys.client.span.bytes)
-        let signature = hmac.code(for: exchange.message, key: hmac.hash(keys.client))
-        let proof = zip(keys.client, signature).map { $0 ^ $1 }
-        CPU.Secret.release(proof.span.bytes)
+    public func proof(for exchange: IETF.RFC.`5802`.Exchange, keys: IETF.RFC.`5802`.Keys) -> [Byte] {
+        unsafe CPU.Secret.mark(keys.client.span.bytes)
+        let signature = hmac.code(for: exchange.message, key: hmac.hash(of: keys.client))
+        let proof = Self.combined(keys.client, signature)
+        unsafe CPU.Secret.release(proof.span.bytes)
         return proof
     }
 
-    public func signature(for exchange: IETF.RFC.`5802`.Exchange, server key: [UInt8]) -> [UInt8] {
-        CPU.Secret.mark(key.span.bytes)
+    public func signature(for exchange: IETF.RFC.`5802`.Exchange, server key: [Byte]) -> [Byte] {
+        unsafe CPU.Secret.mark(key.span.bytes)
         return hmac.code(for: exchange.message, key: key)
     }
 }
@@ -89,11 +89,11 @@ extension IETF.RFC.`5802`.Mechanism {
         after first: IETF.RFC.`5802`.Message.Client.First,
         _ server: IETF.RFC.`5802`.Message.Server.First,
         keys: IETF.RFC.`5802`.Keys,
-        binding data: [UInt8] = []
+        binding data: [Byte] = []
     ) throws(IETF.RFC.`5802`.Error) -> IETF.RFC.`5802`.Message.Client.Final {
         guard server.nonce.extends(first.nonce) else { throw .nonce }
         let unproven = IETF.RFC.`5802`.Message.Client.Final(
-            binding: Array(first.header.utf8) + data,
+            binding: [Byte](utf8: first.header) + data,
             nonce: server.nonce,
             proof: []
         )
@@ -109,7 +109,7 @@ extension IETF.RFC.`5802`.Mechanism {
         for exchange: IETF.RFC.`5802`.Exchange,
         keys: IETF.RFC.`5802`.Keys
     ) -> Bool {
-        CPU.Secret.mark(keys.server.span.bytes)
+        unsafe CPU.Secret.mark(keys.server.span.bytes)
         guard case .verifier(let received) = final else { return false }
         let accepted: UInt8 = received.matches(secret: signature(for: exchange, server: keys.server)) ? 1 : 0
         return CPU.Secret.release(accepted) == 1
@@ -121,17 +121,17 @@ extension IETF.RFC.`5802`.Mechanism {
     public func verify(
         _ exchange: IETF.RFC.`5802`.Exchange,
         credential: IETF.RFC.`5802`.Credential,
-        binding data: [UInt8] = []
+        binding data: [Byte] = []
     ) -> Bool {
-        CPU.Secret.mark(credential.stored.span.bytes)
+        unsafe CPU.Secret.mark(credential.stored.span.bytes)
         guard exchange.server.nonce.extends(exchange.first.nonce),
             exchange.final.nonce == exchange.server.nonce,
-            exchange.final.binding.matches(secret: Array(exchange.first.header.utf8) + data),
+            exchange.final.binding.matches(secret: [Byte](utf8: exchange.first.header) + data),
             exchange.final.proof.count == hmac.hash.outputLength
         else { return false }
         let signature = hmac.code(for: exchange.message, key: credential.stored)
-        let client = zip(exchange.final.proof, signature).map { $0 ^ $1 }
-        let accepted: UInt8 = hmac.hash(client).matches(secret: credential.stored) ? 1 : 0
+        let client = Self.combined(exchange.final.proof, signature)
+        let accepted: UInt8 = hmac.hash(of: client).matches(secret: credential.stored) ? 1 : 0
         return CPU.Secret.release(accepted) == 1
     }
 
@@ -139,9 +139,16 @@ extension IETF.RFC.`5802`.Mechanism {
         for exchange: IETF.RFC.`5802`.Exchange,
         credential: IETF.RFC.`5802`.Credential
     ) -> IETF.RFC.`5802`.Message.Server.Final {
-        CPU.Secret.mark(credential.server.span.bytes)
+        unsafe CPU.Secret.mark(credential.server.span.bytes)
         let signature = signature(for: exchange, server: credential.server)
-        CPU.Secret.release(signature.span.bytes)
+        unsafe CPU.Secret.release(signature.span.bytes)
         return .verifier(signature)
+    }
+}
+
+extension IETF.RFC.`5802`.Mechanism {
+
+    private static func combined(_ bytes: [Byte], _ others: [Byte]) -> [Byte] {
+        zip(bytes, others).map { Byte(bitPattern: $0.bitPattern ^ $1.bitPattern) }
     }
 }

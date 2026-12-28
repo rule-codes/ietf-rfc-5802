@@ -1,8 +1,10 @@
+public import Byte
+
 extension IETF.RFC.`5802`.Message.Server {
 
     @frozen public enum Final: Hashable {
 
-        case verifier([UInt8])
+        case verifier([Byte])
 
         case error(String)
     }

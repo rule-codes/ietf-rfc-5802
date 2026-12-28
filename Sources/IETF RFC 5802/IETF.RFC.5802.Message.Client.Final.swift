@@ -1,20 +1,22 @@
+public import Byte
+
 extension IETF.RFC.`5802`.Message.Client {
 
     @frozen public struct Final: Hashable {
 
-        public let binding: [UInt8]
+        public let binding: [Byte]
 
         public let nonce: IETF.RFC.`5802`.Nonce
 
         public let extensions: [IETF.RFC.`5802`.Attribute]
 
-        public let proof: [UInt8]
+        public let proof: [Byte]
 
         public init(
-            binding: [UInt8],
+            binding: [Byte],
             nonce: IETF.RFC.`5802`.Nonce,
             extensions: [IETF.RFC.`5802`.Attribute] = [],
-            proof: [UInt8]
+            proof: [Byte]
         ) {
             self.binding = binding
             self.nonce = nonce

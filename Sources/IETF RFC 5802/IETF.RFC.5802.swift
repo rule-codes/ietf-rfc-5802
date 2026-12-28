@@ -8,12 +8,12 @@ extension IETF.RFC {
 
 extension IETF.RFC.`5802` {
 
-    static func base64(_ bytes: [UInt8]) -> String {
-        bytes.map(Byte.init(bitPattern:)).base64.encoded()
+    static func base64(_ bytes: [Byte]) -> String {
+        bytes.base64.encoded()
     }
 
-    static func bytes(base64 text: String, attribute: Unicode.Scalar) throws(IETF.RFC.`5802`.Error) -> [UInt8] {
+    static func bytes(base64 text: String, attribute: Unicode.Scalar) throws(IETF.RFC.`5802`.Error) -> [Byte] {
         guard let bytes = [Byte](base64Encoded: text, strictness: .strict) else { throw .value(attribute) }
-        return [UInt8](bitPatterns: bytes)
+        return bytes
     }
 }

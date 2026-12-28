@@ -1,16 +1,18 @@
+public import Byte
+
 extension IETF.RFC.`5802` {
 
     @frozen public struct Credential: Hashable {
 
-        public let salt: [UInt8]
+        public let salt: [Byte]
 
         public let iterations: Cardinal
 
-        public let stored: [UInt8]
+        public let stored: [Byte]
 
-        public let server: [UInt8]
+        public let server: [Byte]
 
-        public init(salt: [UInt8], iterations: Cardinal, stored: [UInt8], server: [UInt8]) {
+        public init(salt: [Byte], iterations: Cardinal, stored: [Byte], server: [Byte]) {
             self.salt = salt
             self.iterations = iterations
             self.stored = stored

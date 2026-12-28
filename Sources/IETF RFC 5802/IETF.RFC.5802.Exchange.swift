@@ -1,3 +1,5 @@
+public import Byte
+
 extension IETF.RFC.`5802` {
 
     @frozen public struct Exchange: Hashable {
@@ -22,7 +24,7 @@ extension IETF.RFC.`5802` {
 
 extension IETF.RFC.`5802`.Exchange {
 
-    public var message: [UInt8] {
-        Array((first.bare + "," + server.text + "," + final.withoutProof).utf8)
+    public var message: [Byte] {
+        [Byte](utf8: first.bare + "," + server.text + "," + final.withoutProof)
     }
 }

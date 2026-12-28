@@ -1,4 +1,5 @@
 internal import ASCII
+public import Byte
 
 extension IETF.RFC.`5802`.Message.Server {
 
@@ -6,7 +7,7 @@ extension IETF.RFC.`5802`.Message.Server {
 
         public let nonce: IETF.RFC.`5802`.Nonce
 
-        public let salt: [UInt8]
+        public let salt: [Byte]
 
         public let iterations: Cardinal
 
@@ -14,7 +15,7 @@ extension IETF.RFC.`5802`.Message.Server {
 
         public init(
             nonce: IETF.RFC.`5802`.Nonce,
-            salt: [UInt8],
+            salt: [Byte],
             iterations: Cardinal,
             extensions: [IETF.RFC.`5802`.Attribute] = []
         ) throws(IETF.RFC.`5802`.Error) {
