@@ -1,4 +1,5 @@
 internal import Byte
+internal import CPU
 public import IETF_RFC_4013
 internal import IETF_RFC_8018
 
@@ -29,10 +30,12 @@ extension IETF.RFC.`5802`.Mechanism {
         salt: [UInt8],
         iterations: Cardinal
     ) throws(IETF.RFC.`5802`.Error) -> IETF.RFC.`5802`.Keys {
+        let bytes = Array(password.value.utf8)
+        CPU.Secret.mark(bytes.span.bytes)
         let salted: [UInt8]
         do throws(IETF.RFC.`8018`.Error) {
             salted = try IETF.RFC.`8018`.PBKDF2(hmac).key(
-                from: Array(password.value.utf8),
+                from: bytes,
                 salt: salt,
                 iterations: iterations,
                 length: Cardinal(hmac.hash.outputLength.magnitude)
@@ -43,6 +46,7 @@ extension IETF.RFC.`5802`.Mechanism {
             case .length, .hashOutputLength: throw .hash
             }
         }
+        CPU.Secret.mark(salted.span.bytes)
         return IETF.RFC.`5802`.Keys(
             client: hmac.code(for: Array("Client Key".utf8), key: salted),
             server: hmac.code(for: Array("Server Key".utf8), key: salted)
@@ -55,6 +59,8 @@ extension IETF.RFC.`5802`.Mechanism {
         iterations: Cardinal
     ) throws(IETF.RFC.`5802`.Error) -> IETF.RFC.`5802`.Credential {
         let keys = try keys(password: password, salt: salt, iterations: iterations)
+        CPU.Secret.mark(keys.client.span.bytes)
+        CPU.Secret.mark(keys.server.span.bytes)
         return IETF.RFC.`5802`.Credential(
             salt: salt,
             iterations: iterations,
@@ -64,12 +70,16 @@ extension IETF.RFC.`5802`.Mechanism {
     }
 
     public func proof(for exchange: IETF.RFC.`5802`.Exchange, keys: IETF.RFC.`5802`.Keys) -> [UInt8] {
+        CPU.Secret.mark(keys.client.span.bytes)
         let signature = hmac.code(for: exchange.message, key: hmac.hash(keys.client))
-        return zip(keys.client, signature).map { $0 ^ $1 }
+        let proof = zip(keys.client, signature).map { $0 ^ $1 }
+        CPU.Secret.release(proof.span.bytes)
+        return proof
     }
 
     public func signature(for exchange: IETF.RFC.`5802`.Exchange, server key: [UInt8]) -> [UInt8] {
-        hmac.code(for: exchange.message, key: key)
+        CPU.Secret.mark(key.span.bytes)
+        return hmac.code(for: exchange.message, key: key)
     }
 }
 
@@ -99,8 +109,10 @@ extension IETF.RFC.`5802`.Mechanism {
         for exchange: IETF.RFC.`5802`.Exchange,
         keys: IETF.RFC.`5802`.Keys
     ) -> Bool {
+        CPU.Secret.mark(keys.server.span.bytes)
         guard case .verifier(let received) = final else { return false }
-        return received.matches(secret: signature(for: exchange, server: keys.server))
+        let accepted: UInt8 = received.matches(secret: signature(for: exchange, server: keys.server)) ? 1 : 0
+        return CPU.Secret.release(accepted) == 1
     }
 }
 
@@ -111,6 +123,7 @@ extension IETF.RFC.`5802`.Mechanism {
         credential: IETF.RFC.`5802`.Credential,
         binding data: [UInt8] = []
     ) -> Bool {
+        CPU.Secret.mark(credential.stored.span.bytes)
         guard exchange.server.nonce.extends(exchange.first.nonce),
             exchange.final.nonce == exchange.server.nonce,
             exchange.final.binding.matches(secret: Array(exchange.first.header.utf8) + data),
@@ -118,13 +131,17 @@ extension IETF.RFC.`5802`.Mechanism {
         else { return false }
         let signature = hmac.code(for: exchange.message, key: credential.stored)
         let client = zip(exchange.final.proof, signature).map { $0 ^ $1 }
-        return hmac.hash(client).matches(secret: credential.stored)
+        let accepted: UInt8 = hmac.hash(client).matches(secret: credential.stored) ? 1 : 0
+        return CPU.Secret.release(accepted) == 1
     }
 
     public func final(
         for exchange: IETF.RFC.`5802`.Exchange,
         credential: IETF.RFC.`5802`.Credential
     ) -> IETF.RFC.`5802`.Message.Server.Final {
-        .verifier(signature(for: exchange, server: credential.server))
+        CPU.Secret.mark(credential.server.span.bytes)
+        let signature = signature(for: exchange, server: credential.server)
+        CPU.Secret.release(signature.span.bytes)
+        return .verifier(signature)
     }
 }
