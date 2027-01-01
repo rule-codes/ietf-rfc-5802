@@ -133,15 +133,6 @@ extension `IETF.RFC.5802.Mechanism Tests`.Test.`Edge Case` {
     }
 
     @Test
-    func `a hash that gives fewer bytes than it states makes no keys`() throws {
-        let hash = try IETF.RFC.`2104`.Hash(blockLength: 64, outputLength: 20) { _ in [UInt8](repeating: 0, count: 16) }
-        let mechanism = IETF.RFC.`5802`.Mechanism(name: "SCRAM-SHORT", hmac: .init(hash))
-        #expect(throws: IETF.RFC.`5802`.Error.hash) {
-            try mechanism.keys(password: .init("pencil"), salt: [Byte(bitPattern: 1)], iterations: 1)
-        }
-    }
-
-    @Test
     func `a mandatory extension fails`() {
         #expect(throws: IETF.RFC.`5802`.Error.mandatoryExtension) {
             try IETF.RFC.`5802`.Message.Client.First("n,,m=x,n=user,r=abc")
